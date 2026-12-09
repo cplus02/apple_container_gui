@@ -1,6 +1,6 @@
 {
   "name": "apple-container-gui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Apple Container 的桌面管理工具（Electron）",
   "author": "cplus02 (https://github.com/cplus02)",
   "homepage": "https://github.com/cplus02/apple_container_gui",
