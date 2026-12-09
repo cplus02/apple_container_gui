@@ -26,6 +26,7 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      spellcheck: false, // 用不到拼字檢查，省下字典載入的記憶體
     },
   });
   win.loadFile(path.join(__dirname, '..', 'src', 'renderer', 'index.html'));
