@@ -7,6 +7,3 @@ dist/
 graphify-out/
 .pi/
 .claude/settings.local.json
-
-# 誤產生的空檔
-,d\[State\].get(FinishedAt))
