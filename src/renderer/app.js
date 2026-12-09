@@ -1073,9 +1073,31 @@ function updateCounts() {
 // 側欄底部的版本列：只顯示版本號，完整字串放在提示裡
 function setVerFoot(full) {
   const v = verOf(full);
-  $('verFoot').title = full || '';
+  $('verFoot').title = (full || '') + '\n點擊查看關於';
   $('verFoot').innerHTML = `<span class="fname"><i class="fa-solid fa-cube"></i>Apple Container</span>${v ? `<span class="fver">v${esc(v)}</span>` : '<span class="faint">未偵測</span>'}`;
 }
+
+// ================= 關於 =================
+const REPO_URL = 'https://github.com/cplus02/apple_container_gui';
+async function showAbout() {
+  const info = (CAPI.appInfo && (await CAPI.appInfo())) || {};
+  const link = (url, text) => `<a href="#" data-url="${esc(url)}">${esc(text)}</a>`;
+  const row = (k, v) => `<div class="kv"><span>${esc(k)}</span><span>${v}</span></div>`;
+  showModal(`<header><h3>關於</h3>${XBTN}</header><div class="body">
+    <div class="about-top"><div class="logo"><i class="fa-solid fa-cube"></i></div><b>Apple Container 管理工具</b><span class="dim">版本 ${esc(info.version || '-')}</span><p class="dim">用圖形介面管理 Apple Container 的 macOS 桌面 App</p></div>
+    ${row('作者', link('https://github.com/cplus02', 'cplus02'))}
+    ${row('原始碼', link(REPO_URL, 'github.com/cplus02/apple_container_gui'))}
+    ${row('下載與更新紀錄', link(REPO_URL + '/releases', 'Releases'))}
+    ${row('回報問題', link(REPO_URL + '/issues', 'Issues'))}
+    ${row('授權', link(REPO_URL + '/blob/main/LICENSE', 'MIT License'))}
+    <div class="fsect" style="margin-top:18px">使用的開源元件</div>
+    ${row('Electron', 'MIT')}
+    ${row('Font Awesome Free', '圖示 CC BY 4.0 · 字型 SIL OFL 1.1 · 程式碼 MIT')}
+    <p class="faint" style="font-size:11.5px;margin-top:14px">本工具為個人開發的第三方介面，與 Apple Inc. 無關；Apple 與 Apple Container 為其各自擁有者的商標或專案。</p></div>
+    <footer><button class="btn primary" data-close>關閉</button></footer>`);
+}
+$('verFoot').onclick = showAbout;
+document.addEventListener('click', (e) => { const a = e.target.closest('[data-url]'); if (a) { e.preventDefault(); CAPI.openUrl(a.dataset.url); } });
 
 // ================= 檢查 Apple Container 新版 =================
 const verOf = (t) => (String(t || '').match(/\d+(?:\.\d+){1,3}/) || [''])[0];

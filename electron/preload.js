@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('api', {
   pickDir: () => ipcRenderer.invoke('dialog:pickDir'),
   pickFile: (filters) => ipcRenderer.invoke('dialog:pickFile', filters),
   saveFile: (defaultName) => ipcRenderer.invoke('dialog:saveFile', defaultName),
+  appInfo: () => ipcRenderer.invoke('app:info'),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
   openUrl: (url) => ipcRenderer.invoke('shell:open', url),
 });

@@ -2,6 +2,15 @@
   "name": "apple-container-gui",
   "version": "0.1.0",
   "description": "Apple Container 的桌面管理工具（Electron）",
+  "author": "cplus02 (https://github.com/cplus02)",
+  "homepage": "https://github.com/cplus02/apple_container_gui",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cplus02/apple_container_gui.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cplus02/apple_container_gui/issues"
+  },
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
@@ -27,6 +36,7 @@
       "electron/**/*",
       "src/**/*",
       "package.json"
-    ]
+    ],
+    "copyright": "Copyright © 2026 cplus02 · MIT License"
   }
 }

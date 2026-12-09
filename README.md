@@ -2,6 +2,16 @@
 
 用 Electron 做的桌面 App，把 Apple Container（`container` 指令）的功能做成圖形介面。
 
+## 下載
+
+到 **[Releases 頁面](https://github.com/cplus02/apple_container_gui/releases/latest)** 下載最新版：
+
+- `Apple-Container-GUI-x.y.z-arm64.dmg`：安裝映像檔（建議），開啟後把 App 拖進「應用程式」
+- `Apple-Container-GUI-x.y.z-arm64-mac.zip`：免安裝壓縮檔
+
+> 目前的版本**沒有簽名**：第一次開啟請在 App 上按右鍵 → 「打開」，才能繞過 macOS 的安全檢查。
+> 需要 Apple 晶片 Mac、macOS 26 以上，並已安裝 [Apple Container](https://github.com/apple/container)（沒裝的話 App 會引導安裝）。
+
 ## 功能（對應 9 大類指令）
 
 | 分頁 | 涵蓋指令 |
@@ -60,3 +70,11 @@ npm run dist
 - `src/renderer/`：純 HTML/CSS/JS 前端，無打包步驟
 - 圖示用 Font Awesome（離線字型在 `src/assets/fontawesome/`，來源：`@fortawesome/fontawesome-free`）
 - GUI 下 PATH 會先補 `/opt/homebrew/bin`，確保找得到 `container` 和 `brew`
+
+## 作者與授權
+
+- 作者：[cplus02](https://github.com/cplus02)
+- 原始碼：<https://github.com/cplus02/apple_container_gui>，問題與建議請到 [Issues](https://github.com/cplus02/apple_container_gui/issues)
+- 授權：[MIT License](LICENSE)
+- 第三方元件：Electron（MIT）、Font Awesome Free（圖示 CC BY 4.0／字型 SIL OFL 1.1／程式碼 MIT，授權文字在 `src/assets/fontawesome/LICENSE.txt`）
+- 本工具為個人開發的第三方介面，與 Apple Inc. 無關

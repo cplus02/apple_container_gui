@@ -31,6 +31,13 @@ function createWindow() {
   win.loadFile(path.join(__dirname, '..', 'src', 'renderer', 'index.html'));
 }
 
+app.setAboutPanelOptions({
+  applicationName: 'Apple Container 管理工具',
+  applicationVersion: app.getVersion(),
+  copyright: 'Copyright © 2026 cplus02 · MIT License',
+  website: 'https://github.com/cplus02/apple_container_gui',
+});
+ipcMain.handle('app:info', () => ({ name: app.getName(), version: app.getVersion() }));
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
