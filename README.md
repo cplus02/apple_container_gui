@@ -12,6 +12,20 @@
 > 目前的版本**沒有簽名**：第一次開啟請在 App 上按右鍵 → 「打開」，才能繞過 macOS 的安全檢查。
 > 需要 Apple 晶片 Mac、macOS 26 以上，並已安裝 [Apple Container](https://github.com/apple/container)（沒裝的話 App 會引導安裝）。
 
+## 畫面預覽
+
+> 截圖使用虛構的示範資料，跟著系統的淺色／深色模式切換。
+
+![容器總覽（淺色）](docs/screenshots/containers-light.png)
+
+| 容器詳情（深色） | 系統與儲存用量（深色） |
+|---|---|
+| ![容器詳情](docs/screenshots/container-inspector-dark.png) | ![系統](docs/screenshots/system-dark.png) |
+
+| 映像清單（淺色） | 新增執行容器（淺色） |
+|---|---|
+| ![映像](docs/screenshots/images-light.png) | ![新增執行](docs/screenshots/run-form-light.png) |
+
 ## 功能（對應 9 大類指令）
 
 | 分頁 | 涵蓋指令 |
