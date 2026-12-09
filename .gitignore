@@ -1,0 +1,12 @@
+# 相依套件與打包輸出
+node_modules/
+dist/
+
+# 系統／工具產生的檔案
+.DS_Store
+graphify-out/
+.pi/
+.claude/settings.local.json
+
+# 誤產生的空檔
+,d\[State\].get(FinishedAt))

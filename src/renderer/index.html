@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light dark">
+<title>Apple Container 管理工具</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="sb-top"></div>
+    <div class="brand">
+      <div class="logo"><i class="fa-solid fa-cube"></i></div>
+      <div><b>Container</b><small>Apple Container 管理</small></div>
+    </div>
+    <div id="envBadge" class="bad"><span class="dot"></span><span id="envText">檢查中…</span></div>
+    <nav id="nav">
+      <div class="nav-label">工作區</div>
+      <button data-tab="containers" class="active" style="--c:#0a74f0"><span class="ico"><i class="fa-solid fa-boxes-stacked"></i></span><span class="lbl">容器</span><span class="count" id="cnt-containers"></span></button>
+      <button data-tab="images" style="--c:#8e55f0"><span class="ico"><i class="fa-solid fa-compact-disc"></i></span><span class="lbl">映像</span><span class="count" id="cnt-images"></span></button>
+      <button data-tab="volumes" style="--c:#e8890c"><span class="ico"><i class="fa-solid fa-hard-drive"></i></span><span class="lbl">儲存空間</span><span class="count" id="cnt-volumes"></span></button>
+      <button data-tab="networks" style="--c:#12a594"><span class="ico"><i class="fa-solid fa-network-wired"></i></span><span class="lbl">網路</span><span class="count" id="cnt-networks"></span></button>
+      <div class="nav-label">開發</div>
+      <button data-tab="build" style="--c:#e5484d"><span class="ico"><i class="fa-solid fa-hammer"></i></span><span class="lbl">建置</span></button>
+      <button data-tab="machines" style="--c:#4a5fd8"><span class="ico"><i class="fa-solid fa-desktop"></i></span><span class="lbl">虛擬機</span><span class="count" id="cnt-machines"></span></button>
+      <button data-tab="cluster" style="--c:#326ce5"><span class="ico"><i class="fa-solid fa-dharmachakra"></i></span><span class="lbl">叢集</span></button>
+      <div class="nav-label">設定</div>
+      <button data-tab="registry" style="--c:#d6479a"><span class="ico"><i class="fa-solid fa-key"></i></span><span class="lbl">倉庫登入</span></button>
+      <button data-tab="system" style="--c:#6c6c78"><span class="ico"><i class="fa-solid fa-gear"></i></span><span class="lbl">系統</span></button>
+    </nav>
+    <button class="upd" id="updBadge" hidden><i class="fa-solid fa-circle-arrow-up"></i><span><b id="updTitle">有新版</b><small>點此查看更新內容</small></span></button>
+    <div class="foot" id="verFoot"><span class="fname"><i class="fa-solid fa-cube"></i>Apple Container</span><span class="faint">檢查中…</span></div>
+  </aside>
+
+  <div id="main">
+    <section class="tab active" id="tab-containers">
+      <header class="page-head">
+        <div class="titles"><h2>容器</h2><p class="sub" id="subContainers"></p></div>
+        <div class="actions">
+          <button class="btn" id="btnCreate"><i class="fa-solid fa-plus"></i>建立（不啟動）</button>
+          <button class="btn primary" id="btnRun"><i class="fa-solid fa-play"></i>新增執行</button>
+        </div>
+      </header>
+      <div class="toolbar">
+        <div class="seg" id="segC" role="tablist">
+          <button data-f="all" class="on">全部</button><button data-f="running">執行中</button><button data-f="stopped">已停止</button>
+        </div>
+        <span class="spacer"></span>
+        <label class="switch" title="每 5 秒自動更新狀態與資源用量"><input type="checkbox" id="chkAutoC">即時更新</label>
+        <label class="searchbox"><i class="fa-solid fa-magnifying-glass"></i><input id="qContainers" placeholder="搜尋容器、映像、通訊埠"></label>
+        <button class="btn ghost small" id="btnPruneC" title="刪除所有已停止的容器"><i class="fa-solid fa-broom"></i>清除已停止</button>
+        <button class="ib" id="btnRefreshC" title="重新整理" aria-label="重新整理"><i class="fa-solid fa-rotate-right"></i></button>
+      </div>
+      <div class="content">
+        <div class="stats" id="summaryContainers"></div>
+        <div id="listContainers"></div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-images">
+      <header class="page-head">
+        <div class="titles"><h2>映像</h2><p class="sub" id="subImages"></p></div>
+        <div class="actions">
+          <button class="btn" id="btnLoadImg"><i class="fa-solid fa-folder-open"></i>從檔案匯入</button>
+          <button class="btn primary" id="btnPull"><i class="fa-solid fa-cloud-arrow-down"></i>下載映像</button>
+        </div>
+      </header>
+      <div class="toolbar">
+        <span class="spacer"></span>
+        <label class="searchbox"><i class="fa-solid fa-magnifying-glass"></i><input id="qImages" placeholder="搜尋映像"></label>
+        <button class="btn ghost small" id="btnPruneI" title="刪除沒被任何容器使用的映像"><i class="fa-solid fa-broom"></i>清除無用映像</button>
+        <button class="ib" id="btnRefreshI" title="重新整理" aria-label="重新整理"><i class="fa-solid fa-rotate-right"></i></button>
+      </div>
+      <div class="content"><div id="listImages"></div></div>
+    </section>
+
+    <section class="tab" id="tab-volumes">
+      <header class="page-head">
+        <div class="titles"><h2>儲存空間</h2><p class="sub" id="subVolumes"></p></div>
+        <div class="actions"><button class="btn primary" id="btnVolCreate"><i class="fa-solid fa-plus"></i>新增儲存空間</button></div>
+      </header>
+      <div class="toolbar">
+        <span class="spacer"></span>
+        <button class="btn ghost small" id="btnVolPrune" title="刪除沒被容器使用的儲存空間"><i class="fa-solid fa-broom"></i>清除無用</button>
+        <button class="ib" id="btnRefreshV" title="重新整理" aria-label="重新整理"><i class="fa-solid fa-rotate-right"></i></button>
+      </div>
+      <div class="content"><div id="listVolumes"></div></div>
+    </section>
+
+    <section class="tab" id="tab-networks">
+      <header class="page-head">
+        <div class="titles"><h2>網路</h2><p class="sub" id="subNetworks"></p></div>
+        <div class="actions"><button class="btn primary" id="btnNetCreate"><i class="fa-solid fa-plus"></i>新增網路</button></div>
+      </header>
+      <div class="toolbar">
+        <span class="spacer"></span>
+        <button class="btn ghost small" id="btnNetPrune" title="刪除沒被容器連接的網路"><i class="fa-solid fa-broom"></i>清除無用</button>
+        <button class="ib" id="btnRefreshN" title="重新整理" aria-label="重新整理"><i class="fa-solid fa-rotate-right"></i></button>
+      </div>
+      <div class="content"><div id="listNetworks"></div></div>
+    </section>
+
+    <section class="tab" id="tab-machines">
+      <header class="page-head">
+        <div class="titles"><h2>虛擬機</h2><p class="sub" id="subMachines"></p></div>
+        <div class="actions"><button class="btn primary" id="btnMachCreate"><i class="fa-solid fa-plus"></i>新增虛擬機</button></div>
+      </header>
+      <div class="toolbar"><span class="spacer"></span><button class="ib" id="btnRefreshM" title="重新整理" aria-label="重新整理"><i class="fa-solid fa-rotate-right"></i></button></div>
+      <div class="content"><div id="listMachines"></div></div>
+    </section>
+
+    <section class="tab" id="tab-registry">
+      <header class="page-head">
+        <div class="titles"><h2>倉庫登入</h2><p class="sub">登入私有映像倉庫，才能下載或上傳映像</p></div>
+        <div class="actions"><button class="btn primary" id="btnRegLogin"><i class="fa-solid fa-right-to-bracket"></i>登入倉庫</button></div>
+      </header>
+      <div class="toolbar"><span class="spacer"></span><button class="ib" id="btnRefreshR" title="重新整理" aria-label="重新整理"><i class="fa-solid fa-rotate-right"></i></button></div>
+      <div class="content"><div id="listRegistry"></div></div>
+    </section>
+
+    <section class="tab" id="tab-build">
+      <header class="page-head">
+        <div class="titles"><h2>建置映像</h2><p class="sub">從 Dockerfile 建出新的映像，進度顯示在下方終端</p></div>
+        <div class="actions"><button class="btn primary" id="btnBuild"><i class="fa-solid fa-hammer"></i>開始建置</button></div>
+      </header>
+      <div class="toolbar builder-bar">
+        <span class="chip" id="builderStatus"><span class="sdot"></span>建置器：未知</span>
+        <button class="btn small" id="btnBuilderStart"><i class="fa-solid fa-play"></i>啟動</button>
+        <button class="btn small" id="btnBuilderStop"><i class="fa-solid fa-stop"></i>停止</button>
+        <button class="btn small danger" id="btnBuilderDel"><i class="fa-solid fa-trash"></i>刪除</button>
+        <button class="ib" id="btnBuilderRefresh" title="重新整理" aria-label="重新整理"><i class="fa-solid fa-rotate-right"></i></button>
+      </div>
+      <div class="content" id="buildPane"></div>
+    </section>
+
+    <section class="tab" id="tab-cluster">
+      <header class="page-head">
+        <div class="titles"><h2>叢集</h2><p class="sub">本機 Kubernetes 開發叢集（實驗功能）</p></div>
+        <div class="actions"><button class="btn primary" id="btnClusterCreate"><i class="fa-solid fa-plus"></i>新增叢集</button></div>
+      </header>
+      <div class="toolbar"><span class="spacer"></span><button class="ib" id="btnRefreshK" title="重新整理" aria-label="重新整理"><i class="fa-solid fa-rotate-right"></i></button></div>
+      <div class="content"><div id="listCluster"></div></div>
+    </section>
+
+    <section class="tab" id="tab-system">
+      <header class="page-head">
+        <div class="titles"><h2>系統</h2><p class="sub">背景服務、儲存用量與全域設定</p></div>
+        <div class="actions">
+          <button class="btn" id="btnSysStop"><i class="fa-solid fa-stop"></i>停止服務</button>
+          <button class="btn" id="btnSysStart"><i class="fa-solid fa-play"></i>啟動服務</button>
+          <button class="ib" id="btnRefreshS" title="重新整理" aria-label="重新整理"><i class="fa-solid fa-rotate-right"></i></button>
+        </div>
+      </header>
+      <div class="content" id="sysPane"></div>
+    </section>
+
+    <aside id="inspector" aria-label="容器詳情">
+      <header>
+        <div class="t"><h3 id="inspTitle"></h3><div class="state" id="inspState"></div></div>
+        <button class="x" id="inspClose" aria-label="關閉"><i class="fa-solid fa-xmark"></i></button>
+      </header>
+      <div id="inspBody"></div>
+    </aside>
+  </div>
+</div>
+
+<div id="modalRoot" role="dialog" aria-modal="true"></div>
+
+<div id="termWrap">
+  <div id="termGrip" title="拖曳調整高度"></div>
+  <header>
+    <span class="t"><span class="sdot" id="termDot"></span><span id="termTitle">終端</span></span>
+    <button class="btn small danger" id="termStop"><i class="fa-solid fa-stop"></i>停止</button>
+    <button class="btn small" id="termClear">清除</button>
+    <button class="btn small" id="termClose"><i class="fa-solid fa-xmark"></i>關閉</button>
+  </header>
+  <div id="termOut"></div>
+  <div id="termInRow"><input id="termIn" placeholder="需要互動時在這裡輸入，按 Enter 送出" spellcheck="false" autocomplete="off"></div>
+</div>
+
+<div id="installOverlay">
+  <div class="installBox">
+    <div class="big" id="installIcon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+    <h2 id="installTitle">找不到 Apple Container</h2>
+    <p id="installDesc">這台電腦還沒安裝 Apple Container，請先安裝才能使用本工具。<br>建議用 Homebrew 安裝（一行指令）：</p>
+    <code id="installCmd">brew install container</code>
+    <p id="installNote2">裝完後還要啟動服務：<span class="mono">container system start</span></p>
+    <div class="btns">
+      <button class="btn primary" id="btnAutoInstall"><i class="fa-solid fa-beer-mug-empty"></i>用 Homebrew 自動安裝</button>
+      <button class="btn" id="btnCopyCmd"><i class="fa-solid fa-clipboard"></i>複製指令</button>
+      <button class="btn" id="btnOpenDoc"><i class="fa-solid fa-book-open"></i>官方文件</button>
+      <button class="btn" id="btnRecheck"><i class="fa-solid fa-rotate-right"></i>重新檢查</button>
+    </div>
+    <p class="note">需要 Apple 晶片 Mac 並升級到 macOS 26 以上</p>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>
