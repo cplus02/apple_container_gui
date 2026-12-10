@@ -68,6 +68,60 @@ const STATE_ZH = { running: '執行中', stopped: '已停止', stopping: '停止
 const statePill = (s) => { const k = stateKind(s); return `<span class="state"><span class="sdot ${k === 'red' ? '' : k}"></span>${esc(STATE_ZH[String(s).toLowerCase()] || s || '-')}</span>`; };
 const ib = (act, id, icon, tip, cls = '', dis = false) => `<button class="ib ${cls}" data-act="${act}" data-id="${esc(id)}" title="${esc(tip)}" aria-label="${esc(tip)}"${dis ? ' disabled' : ''}><i class="fa-solid ${icon}"></i></button>`;
 const chip = (t, cls = '', title = '') => `<span class="chip ${cls}"${title ? ` title="${esc(title)}"` : ''}>${esc(t)}</span>`;
+// ---------- 架構徽章 ----------
+// 已知 CPU 架構對照（key 全小寫）：[顯示文字, chip 顏色, 中文說明]
+// 顏色沿用現有 chip：ARM 家族綠、x86 家族藍，其他已知架構灰底；未知架構顯示原文灰底
+const ARCH_MAP = {
+  arm64: ['ARM64', 'green', 'ARM 64 位元（Apple 晶片原生）'],
+  aarch64: ['ARM64', 'green', 'ARM 64 位元（Apple 晶片原生）'],
+  amd64: ['AMD64', 'accent', 'x86 64 位元（需 Rosetta）'],
+  x86_64: ['AMD64', 'accent', 'x86 64 位元（需 Rosetta）'],
+  arm: ['ARM', 'green', 'ARM 32 位元'],
+  armv5: ['ARMv5', 'green', 'ARM 32 位元'],
+  armv6: ['ARMv6', 'green', 'ARM 32 位元'],
+  armv7: ['ARMv7', 'green', 'ARM 32 位元'],
+  armhf: ['ARMhf', 'green', 'ARM 32 位元（硬浮點）'],
+  armel: ['ARMel', 'green', 'ARM 32 位元（軟浮點）'],
+  386: ['386', 'accent', 'x86 32 位元'],
+  i386: ['386', 'accent', 'x86 32 位元'],
+  i686: ['386', 'accent', 'x86 32 位元'],
+  x86: ['x86', 'accent', 'x86 32 位元'],
+  mips: ['MIPS', '', 'MIPS'],
+  mipsle: ['MIPSle', '', 'MIPS 小端序'],
+  mips64: ['MIPS64', '', 'MIPS 64 位元'],
+  mips64le: ['MIPS64le', '', 'MIPS 64 位元小端序'],
+  ppc64: ['PPC64', '', 'PowerPC 64 位元'],
+  ppc64le: ['PPC64le', '', 'PowerPC 64 位元小端序'],
+  s390x: ['s390x', '', 'IBM Z 大型主機'],
+  riscv64: ['RISC-V', '', 'RISC-V 64 位元'],
+  loong64: ['Loong64', '', '龍芯 64 位元'],
+  loongarch64: ['Loong64', '', '龍芯 64 位元'],
+  wasm: ['WASM', '', 'WebAssembly'],
+};
+// variant（如 arm + v7）併回對照表 key
+const archKey = (arch, variant) => {
+  const a = String(arch || '').toLowerCase();
+  const v = String(variant || '').toLowerCase();
+  if (a === 'arm' && /^v\d/.test(v)) return 'arm' + v;
+  return a;
+};
+// 單一平台轉徽章；p: {os, architecture, variant}
+const archChip = (p) => {
+  const raw = String(p?.architecture || '').trim();
+  const hit = ARCH_MAP[archKey(p?.architecture, p?.variant)];
+  const label = hit ? hit[0] : (raw ? raw.toUpperCase() : '?');
+  const cls = ('arch mono ' + (hit ? hit[1] : '')).trim();
+  const full = [p?.os, p?.architecture, p?.variant].filter((x) => x && x !== 'unknown').join('/');
+  return chip(label, cls, (hit ? hit[2] : '未知架構') + (full ? `（${full}）` : ''));
+};
+// 映像 variants 去重（同 arch+variant 只留一個）
+const archList = (r) => {
+  const seen = new Set();
+  return (r.variants || [])
+    .map((v) => v.platform || {})
+    .filter((p) => p.architecture && p.architecture !== 'unknown')
+    .filter((p) => { const k = archKey(p.architecture, p.variant); if (seen.has(k)) return false; seen.add(k); return true; });
+};
 const setSub = (id, t) => { const e = $(id); if (e) e.textContent = t; };
 const setCount = (id, n, live) => { const e = $('cnt-' + id); if (e) { e.textContent = n == null ? '' : n; e.classList.toggle('live', !!live); } };
 const skel = (n = 4) => `<div class="card-list skel">${'<i></i>'.repeat(n)}</div>`;
@@ -491,7 +545,7 @@ function renderInspector() {
     </div>
     <h5>概觀</h5>
     ${kv('映像', m(cImage(r)))}${kv('建立時間', esc(fmtDate(cfg.creationDate)) + (cfg.creationDate ? ` <span class="faint">（${ago(cfg.creationDate)}）</span>` : ''))}
-    ${kv('平台', cfg.platform ? esc(`${cfg.platform.os}/${cfg.platform.architecture}`) : '')}
+    ${kv('平台', cfg.platform ? `${cfg.platform.os ? esc(cfg.platform.os) + '/' : ''}${archChip(cfg.platform)}` : '')}
     ${kv('CPU', res.cpus ? res.cpus + ' 核心' : '')}${kv('記憶體上限', res.memoryInBytes ? fmtSize(res.memoryInBytes) : '')}
     ${kv('啟動指令', cmdline ? m(cmdline) : '')}${kv('工作目錄', proc.workingDirectory ? m(proc.workingDirectory) : '')}
     <h5>網路</h5>
@@ -604,7 +658,7 @@ function drawImages() {
   renderTable($('listImages'), [
     { label: '名稱', get: imgName, fmt: (v) => { const p = splitRef(v); return `<span class="nm" title="${esc(v)}">${esc(p.repo)}</span>${p.tag ? ' ' + chip(p.tag, 'accent') : ''}`; } },
     { label: '使用狀況', get: (r) => containerCache.filter((c) => cImage(c) === imgName(r)).length, fmt: (n) => (n ? chip(`${n} 個容器使用中`, 'green') : '<span class="faint">未使用</span>') },
-    { label: '平台', get: (r) => (r.variants || []).map((v) => v.platform && v.platform.architecture).filter((x) => x && x !== 'unknown').filter((x, i, a) => a.indexOf(x) === i).join(' ') },
+    { label: '平台', get: archList, fmt: (v) => (v.length ? v.map(archChip).join(' ') : '<span class="faint">-</span>') },
     { label: '壓縮大小', get: (r) => fmtSize(imgSize(r)) },
     { label: '建立', get: (r) => ago(imgCfg(r).creationDate || pick(r, 'created', 'Created')) },
     { label: 'ID', get: (r) => shortId(imgId(r)), mono: true },
