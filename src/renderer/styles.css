@@ -272,7 +272,13 @@ html:not(.vibrant) .seg { background: var(--surface3); }
 .cname { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .csub { margin-top: 1px; color: var(--dim); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .csub .mono { font-size: 11px; }
-.cnet { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
+.cnet2 { display: grid; gap: 3px; min-width: 0; align-content: center; }
+.cnet2 .r1 { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.cnet2 .r2 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-height: 20px; }
+.cnet2 .r1 > i, .cnet2 .r2 > i { width: 14px; text-align: center; color: var(--faint); font-size: 11px; flex-shrink: 0; }
+.cnet2 .faint { font-size: 12px; }
+.cnet2 .r1 [data-copy] { cursor: pointer; border-radius: 4px; padding: 0 3px; margin: 0 -3px; }
+.cnet2 .r1 [data-copy]:hover { background: var(--accent-soft); color: var(--accent); }
 .cuse { display: grid; gap: 4px; font-size: 11px; color: var(--dim); }
 .cuse .u { display: grid; grid-template-columns: 40px 1fr 62px; align-items: center; gap: 7px; }
 .cuse .u b { font-weight: 500; text-align: right; font-family: var(--mono); font-size: 11px; color: var(--text); }

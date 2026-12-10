@@ -407,13 +407,13 @@ function drawContainers() {
     return `<div class="crow cols-c${inspId === id ? ' sel' : ''}" data-cid="${esc(id)}">
       <span class="sdot ${run ? 'green' : k === 'amber' ? 'amber' : ''}" title="${esc(STATE_ZH[cState(r)] || cState(r))}"></span>
       <div style="min-width:0"><div class="cname">${esc(cName(r))}</div><div class="csub" title="${esc(cImage(r))}"><span class="mono">${esc(shortImage(cImage(r)))}</span>${run && started ? ' · 已執行 ' + fmtDur(Date.now() - Date.parse(started)) : !run ? ' · ' + esc(STATE_ZH[cState(r)] || cState(r)) : ''}</div></div>
-      <div class="cnet">${ports || (run ? '<span class="faint">無對外埠</span>' : '')}${ip ? `<span class="chip mono ip" title="容器內部位址">${esc(ip)}</span>` : ''}</div>
+      <div class="cnet2"><div class="r1"><i class="fa-solid fa-network-wired"></i>${ip ? `<span data-copy="${esc(ip)}" title="點擊複製 ${esc(ip)}">${esc(ip)}</span>` : '<span class="faint">—</span>'}</div><div class="r2"><i class="fa-solid fa-plug"></i>${ports || `<span class="faint">${run ? '無對外埠' : '—'}</span>`}</div></div>
       <div class="cuse">${usageHtml(r)}</div>
       <div class="cact">${run ? ib('stop', id, 'fa-stop', '停止', 'warn') : ib('start', id, 'fa-play', '啟動', 'go')}${ib('logs', id, 'fa-align-left', '即時日誌')}${ib('exec', id, 'fa-terminal', '進入容器', '', !run)}${ib('more', id, 'fa-ellipsis', '更多')}</div>
     </div>`;
   }).join('')}</div>`;
   bindActs(el, containerAction, ctrMenu);
-  el.querySelectorAll('.crow').forEach((row) => { row.onclick = (e) => { if (!e.target.closest('button,.chip.copy')) openInspector(row.dataset.cid); }; });
+  el.querySelectorAll('.crow').forEach((row) => { row.onclick = (e) => { if (!e.target.closest('button,.chip.copy,[data-copy]')) openInspector(row.dataset.cid); }; });
 }
 function containerAction(act, id) {
   const A = {
