@@ -120,7 +120,7 @@ function bindActs(root, handler, menuFor) {
 
 // ---------- 浮出選單 ----------
 let popAnchor = null;
-function closePop() { const p = $('popMenu'); if (p) p.remove(); popAnchor = null; }
+function closePop() { const p = $('popMenu'); if (p) p.remove(); if (popAnchor && popAnchor.hasAttribute('aria-expanded')) popAnchor.setAttribute('aria-expanded', 'false'); popAnchor = null; }
 function popMenu(anchor, items, onPick) {
   const same = popAnchor === anchor;
   closePop();
@@ -137,7 +137,23 @@ function popMenu(anchor, items, onPick) {
   if (!below) m.style.transformOrigin = 'bottom right';
   m.onclick = (e) => { const b = e.target.closest('[data-mi]'); if (!b) return; closePop(); onPick(b.dataset.mi); };
 }
-document.addEventListener('mousedown', (e) => { if (!e.target.closest('#popMenu') && !e.target.closest('[data-act="more"]')) closePop(); });
+function popInfo(anchor, html) {
+  const same = popAnchor === anchor;
+  closePop();
+  if (same) return;
+  popAnchor = anchor;
+  anchor.setAttribute('aria-expanded', 'true');
+  const m = document.createElement('div');
+  m.id = 'popMenu'; m.className = 'pop info';
+  m.innerHTML = html;
+  document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(window.innerWidth - mw - 8, r.left)) + 'px';
+  const below = r.bottom + 4 + mh < window.innerHeight - 8;
+  m.style.top = (below ? r.bottom + 4 : Math.max(8, r.top - 4 - mh)) + 'px';
+  m.style.transformOrigin = below ? 'top left' : 'bottom left';
+}
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('#popMenu') && !e.target.closest('[data-act="more"]') && !e.target.closest('#btnRegInfo')) closePop(); });
 window.addEventListener('blur', closePop);
 document.addEventListener('scroll', closePop, true);
 
@@ -811,6 +827,12 @@ async function loadRegistry() {
   bindActs(el, (a, id) => confirmBox('登出', `登出 <b>${esc(id)}</b>？`, '登出', async () => { if (await runOk(['registry', 'logout', id], '已登出')) loadRegistry(); }), () => []);
 }
 $('btnRefreshR').onclick = loadRegistry;
+$('btnRegInfo').onclick = () => popInfo($('btnRegInfo'), `
+  <div class="fsect">是什麼</div><p>登入存放映像的倉庫，取得存取憑證後才能下載或上傳映像。</p>
+  <div class="fsect">何時需要</div><p>下載或上傳私有映像時，例如 Docker Hub 私有映像、GHCR 或公司內部倉庫；公開映像通常免登入。</p>
+  <div class="fsect">欄位說明</div><p>倉庫位址（如 <code>docker.io</code>）、帳號，以及密碼或存取權杖。</p>
+  <div class="fsect">安全</div><p>密碼以 <code>--password-stdin</code> 傳送，不會出現在程序參數中。</p>
+  <div class="fsect">登入後</div><p>本頁可查看已登入的倉庫，並逐筆登出。</p>`);
 $('btnRegLogin').onclick = () => formModal('登入倉庫', [
   { key: 'server', label: '倉庫位址 *', placeholder: 'docker.io' },
   { key: 'user', label: '帳號', half: true },
