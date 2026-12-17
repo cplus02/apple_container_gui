@@ -10,6 +10,8 @@ process.env.PATH = [...EXTRA_PATH, process.env.PATH || ''].join(':');
 
 const ALLOWED_CMDS = new Set(['container', 'brew']);
 let win = null;
+// 設定資料夾沿用 package.json 的 name（apple-container-gui）：package.json 改以 productName 當 App 名稱後，Electron 預設會換資料夾，舊版的設定會讀不到
+app.setPath('userData', path.join(app.getPath('appData'), 'apple-container-gui'));
 
 function createWindow() {
   win = new BrowserWindow({
