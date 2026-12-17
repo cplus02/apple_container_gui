@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-// 前端唯一能用的橋接 API：跑指令、串流輸出、對話框、開連結、登入項目、服務就緒
+// 前端唯一能用的橋接 API：跑指令、串流輸出、對話框、開連結、登入項目、服務就緒、介面語言
 contextBridge.exposeInMainWorld('api', {
   checkEnv: () => ipcRenderer.invoke('env:check'),
   exec: (cmd, args, opts) => ipcRenderer.invoke('cli:exec', cmd, args, opts),
@@ -28,4 +28,10 @@ contextBridge.exposeInMainWorld('api', {
   loginSet: (on) => ipcRenderer.invoke('login:set', on),
   openLoginSettings: () => ipcRenderer.invoke('sys:openLoginItems'),
   serviceRunning: () => ipcRenderer.invoke('env:service'),
+  setLang: (lang) => ipcRenderer.invoke('app:setLang', lang),
+  onMenuSettings: (cb) => {
+    const fn = () => cb();
+    ipcRenderer.on('menu:settings', fn);
+    return () => ipcRenderer.removeListener('menu:settings', fn);
+  },
 });

@@ -1,6 +1,8 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const { spawn, execFile } = require('child_process');
+const { buildMenu, normalize: normalizeLang } = require('./menu');
 
 // GUI App 啟動時 PATH 常常沒有 Homebrew，先補上，否則會找不到 container 指令
 const EXTRA_PATH = ['/opt/homebrew/bin', '/opt/homebrew/sbin', '/usr/local/bin'];
@@ -39,7 +41,10 @@ app.setAboutPanelOptions({
   website: 'https://github.com/cplus02/apple_container_gui',
 });
 ipcMain.handle('app:info', () => ({ name: app.getName(), version: app.getVersion() }));
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  applyLang(readLang() || (/^zh/i.test(app.getLocale()) ? 'zh' : 'en')); // 沒記錄就先跟隨系統，renderer 開機後會再同步
+  createWindow();
+});
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 
@@ -180,6 +185,18 @@ ipcMain.handle('sys:openLoginItems', async () => {
   await shell.openExternal('x-apple.systempreferences:com.apple.LoginItems-Settings.extension');
   return true;
 });
+
+// ---------- 介面語言（主程序只有應用程式選單需要）----------
+// 語言由 renderer 的 i18next 決定並持久化；主程序另外記一份在 lang.json，只是為了下次啟動時選單一開始就是對的語言
+function readLang() {
+  try { return normalizeLang(JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'lang.json'), 'utf8')).lang); } catch { return null; }
+}
+function applyLang(l) {
+  const lang = normalizeLang(l);
+  try { fs.writeFileSync(path.join(app.getPath('userData'), 'lang.json'), JSON.stringify({ lang })); } catch {}
+  Menu.setApplicationMenu(buildMenu(lang, () => { const w = BrowserWindow.getAllWindows()[0]; if (w) w.webContents.send('menu:settings'); }));
+}
+ipcMain.handle('app:setLang', (_e, l) => { applyLang(l); return { lang: normalizeLang(l) }; });
 
 // ---------- 檔案對話框 ----------
 ipcMain.handle('dialog:pickDir', async () => {

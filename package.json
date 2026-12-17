@@ -14,13 +14,16 @@
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --mac"
+    "dist": "electron-builder --mac",
+    "check:i18n": "node scripts/check-i18n.js"
   },
   "license": "MIT",
   "devDependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
     "electron": "^38.0.0",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "i18next": "^27.2.13",
+    "i18next-browser-languagedetector": "^8.3.1"
   },
   "build": {
     "appId": "com.local.apple-container-gui",

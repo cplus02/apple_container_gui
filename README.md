@@ -1,6 +1,6 @@
 # Apple Container 管理工具
 
-用 Electron 做的桌面 App，把 Apple Container（`container` 指令）的功能做成圖形介面。
+用 Electron 做的桌面 App，把 Apple Container（`container` 指令）的功能做成圖形介面。介面有繁體中文與英文，可在「選項」切換。
 
 ## 下載
 
@@ -37,7 +37,7 @@
 | 建置 | build（完整參數）/ builder start / status / stop / delete |
 | 叢集 | cluster create / delete / list / write-config（實驗功能） |
 | 系統 | system status / df / logs / start / stop / property / dns / kernel / version |
-| 選項 | 登入時自動開啟 App、登入時自動啟動服務與指定的容器（system start / start） |
+| 選項 | 登入時自動開啟 App、登入時自動啟動服務與指定的容器（system start / start）、介面語言 |
 
 長指令（日誌追蹤、進入容器、建置、下載映像等）會開下方終端即時顯示輸出，可互動輸入。
 
@@ -46,9 +46,10 @@
 - macOS 原生外觀：標題列融入內容、側欄毛玻璃，淺色／深色自動跟隨系統
 - 容器頁：概覽數字卡（執行中、CPU、記憶體、通訊埠）＋清單，每列顯示狀態燈、通訊埠（點擊複製）、即時資源用量；點整列開右側詳情面板
 - 操作依狀態顯示（停止中才出現「啟動」）；次要操作收進「⋯」選單，表單分組、進階選項可收合
-- 快捷鍵：⌘1–9 切換分頁、⌘F 搜尋、⌘R 重新整理、Esc 關閉面板／彈窗
+- 快捷鍵：⌘1–9 切換分頁、⌘, 選項、⌘F 搜尋、⌘R 重新整理、Esc 關閉面板／彈窗
 - 終端抽屜可拖曳調整高度
 - 「選項」分頁：登入時自動開啟 App、登入時自動啟動 Apple Container 服務、登入時自動啟動的容器（在容器的「⋯」選單或詳情面板加入名單，App 啟動時依序啟動）
+- 介面語言：繁體中文／英文，在「選項」切換，立即生效；預設跟隨系統（中文系統用繁中，其他用英文）
 
 ## 啟動檢查
 
@@ -71,6 +72,8 @@ npm install
 npm start
 ```
 
+改到介面文字後執行 `npm run check:i18n`：檢查每個字串都有英文譯文、各份字典沒有互相矛盾。
+
 ## 打包
 
 ```sh
@@ -81,10 +84,12 @@ npm run dist
 
 ## 架構
 
-- `electron/main.js`：視窗、IPC、執行 `container` 指令（單次 + 串流）、環境檢查、檔案對話框
+- `electron/main.js`：視窗、IPC、執行 `container` 指令（單次 + 串流）、環境檢查、檔案對話框、登入項目、介面語言
+- `electron/menu.js`：應用程式選單（「設定…」⌘,），標籤跟著介面語言走
 - `electron/preload.js`：前端橋接（`window.api`），前端不能直接碰系統
 - `src/renderer/`：純 HTML/CSS/JS 前端，無打包步驟
 - 圖示用 Font Awesome（離線字型在 `src/assets/fontawesome/`，來源：`@fortawesome/fontawesome-free`）
+- 多語系用 i18next（離線 UMD 版在 `src/assets/i18next/`，來源：npm `i18next`、`i18next-browser-languagedetector`）：字串直接以繁中原文當 key，英文字典在 `src/renderer/locales/`
 - GUI 下 PATH 會先補 `/opt/homebrew/bin`，確保找得到 `container` 和 `brew`
 
 ## 作者與授權
@@ -92,5 +97,5 @@ npm run dist
 - 作者：[cplus02](https://github.com/cplus02)
 - 原始碼：<https://github.com/cplus02/apple_container_gui>，問題與建議請到 [Issues](https://github.com/cplus02/apple_container_gui/issues)
 - 授權：[MIT License](LICENSE)
-- 第三方元件：Electron（MIT）、Font Awesome Free（圖示 CC BY 4.0／字型 SIL OFL 1.1／程式碼 MIT，授權文字在 `src/assets/fontawesome/LICENSE.txt`）
+- 第三方元件：Electron（MIT）、Font Awesome Free（圖示 CC BY 4.0／字型 SIL OFL 1.1／程式碼 MIT，授權文字在 `src/assets/fontawesome/LICENSE.txt`）、i18next（MIT，授權文字在 `src/assets/i18next/LICENSE.txt`）
 - 本工具為個人開發的第三方介面，與 Apple Inc. 無關
