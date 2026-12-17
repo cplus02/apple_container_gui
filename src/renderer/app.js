@@ -323,7 +323,7 @@ async function runStream(title, cmd, args, opts, onDone) {
 }
 
 // ---------- 分頁切換 ----------
-const LOADERS = () => ({ containers: loadContainers, images: loadImages, volumes: loadVolumes, networks: loadNetworks, machines: loadMachines, registry: loadRegistry, build: loadBuildPane, cluster: loadCluster, system: loadSystem });
+const LOADERS = () => ({ containers: loadContainers, images: loadImages, volumes: loadVolumes, networks: loadNetworks, machines: loadMachines, registry: loadRegistry, build: loadBuildPane, cluster: loadCluster, system: loadSystem, options: loadOptions });
 function gotoTab(name) {
   const b = document.querySelector(`#nav [data-tab="${name}"]`);
   if (!b) return;
@@ -335,7 +335,7 @@ function gotoTab(name) {
   (LOADERS()[name] || (() => {}))();
 }
 document.querySelectorAll('#nav button').forEach((b) => { b.onclick = () => gotoTab(b.dataset.tab); });
-const TAB_ORDER = ['containers', 'images', 'volumes', 'networks', 'build', 'machines', 'cluster', 'registry', 'system'];
+const TAB_ORDER = ['containers', 'images', 'volumes', 'networks', 'build', 'machines', 'cluster', 'registry', 'system', 'options'];
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if ($('popMenu')) closePop();
@@ -356,6 +356,15 @@ document.addEventListener('keydown', (e) => {
 
 // ================= 容器 =================
 let containerCache = [], statsMap = {}, ctrFilter = 'all', statsBusy = false;
+let serviceStarting = false; // 服務啟動中（ensureService）：這段時間輪詢容器清單只會失敗，先暫停即時更新
+// 登入時自動啟動：App 啟動時執行一次；名單存 localStorage，以 container id 記
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const autoServiceOn = () => lsGet('autoService') === '1';
+const autoCtrGet = () => { try { const a = JSON.parse(lsGet('autoCtr') || '[]'); return Array.isArray(a) ? a.filter((x) => typeof x === 'string') : []; } catch { return []; } };
+const autoCtrSet = (a) => lsSet('autoCtr', JSON.stringify(a));
+const autoCtrHas = (id) => autoCtrGet().includes(id);
+// builder、叢集節點等系統管理的容器（帶 com.apple.container.plugin label），不給自動啟動開關
+const isPluginCtr = (r) => !!(cCfg(r).labels || {})['com.apple.container.plugin'];
 const cCfg = (r) => r.configuration || {};
 const cId = (r) => pick(r, 'id', 'ID') || pick(cCfg(r), 'id') || pick(r, 'name', 'Name');
 const cName = cId;
@@ -378,6 +387,9 @@ async function loadContainers() {
   const r = await CAPI.execJson('container', ['list', '--all', '--format', 'json']);
   if (r.code !== 0) { loadFail(el, r); return; }
   containerCache = toArr(r.data);
+  // 登入時自動啟動名單對帳：已不存在的容器移出
+  const autoList = autoCtrGet(), gone = autoList.filter((id) => !containerCache.some((x) => cId(x) === id));
+  if (gone.length) { autoCtrSet(autoList.filter((id) => !gone.includes(id))); toast('已從登入時自動啟動的名單移除：' + gone.join('、')); }
   drawContainers();
   updateCounts();
   if ($('inspector').classList.contains('show')) renderInspector();
@@ -424,10 +436,11 @@ function paintSummary() {
     <div class="stat" style="--c:#e8890c"><div class="k"><i class="fa-solid fa-plug"></i>開放通訊埠</div><div class="v">${ports}</div><div class="s">點擊容器上的埠號可複製位址</div></div>`;
 }
 function ctrMenu(id) {
-  const r = containerCache.find((x) => cId(x) === id), run = r && cRunning(r);
+  const r = containerCache.find((x) => cId(x) === id), run = r && cRunning(r), auto = (r && !isPluginCtr(r)) ? autoCtrHas(id) : null;
   return [
     { act: 'inspect', icon: 'fa-circle-info', label: '詳細資料' },
     { act: 'stats', icon: 'fa-chart-line', label: '資源用量', },
+    ...(auto === null ? [] : [{ act: 'autostart', icon: auto ? 'fa-circle-check' : 'fa-rotate-forward', label: auto ? '取消登入時啟動' : '登入時啟動' }]),
     { act: 'bootlog', icon: 'fa-power-off', label: '開機日誌' },
     '-',
     { act: 'commit', icon: 'fa-camera', label: '封存成映像' },
@@ -513,6 +526,13 @@ function containerAction(act, id) {
       const p = await CAPI.saveFile(`${id}-filesystem.tar`);
       if (p) runStream(`匯出 · ${id}`, 'container', ['export', '--output', p, id]);
     },
+    autostart: () => {
+      const on = !autoCtrHas(id), list = autoCtrGet();
+      autoCtrSet(on ? [...list, id] : list.filter((x) => x !== id));
+      toast((on ? '已加入登入時自動啟動：' : '已取消登入時自動啟動：') + id, 'ok');
+      if ($('tab-options').classList.contains('active')) loadOptions();
+      if ($('inspector').classList.contains('show')) renderInspector();
+    },
     clean: () => confirmBox('清理容器', `清理 <b>${esc(id)}</b>？`, '清理', async () => { await runOk(['clean', id], '已清理'); }),
   };
   (A[act] || (() => {}))();
@@ -548,6 +568,7 @@ function renderInspector() {
     ${kv('平台', cfg.platform ? `${cfg.platform.os ? esc(cfg.platform.os) + '/' : ''}${archChip(cfg.platform)}` : '')}
     ${kv('CPU', res.cpus ? res.cpus + ' 核心' : '')}${kv('記憶體上限', res.memoryInBytes ? fmtSize(res.memoryInBytes) : '')}
     ${kv('啟動指令', cmdline ? m(cmdline) : '')}${kv('工作目錄', proc.workingDirectory ? m(proc.workingDirectory) : '')}
+    ${isPluginCtr(r) ? '' : kv('登入時啟動', `<label class="switch"><input type="checkbox" data-autostart="${esc(cId(r))}"${autoCtrHas(cId(r)) ? ' checked' : ''}></label>`)}
     <h5>網路</h5>
     ${kv('內部位址', ip.ipv4Address ? m(ip.ipv4Address) : '<span class="faint">未連線</span>')}${kv('閘道', ip.ipv4Gateway ? m(ip.ipv4Gateway) : '')}${kv('網路', cNetNames(r).map((n) => chip(n)).join(' '))}
     ${kv('主機名稱', ip.hostname ? m(ip.hostname) : '')}
@@ -558,6 +579,8 @@ function renderInspector() {
     <details><summary>原始 JSON</summary><pre class="json">${hlJson(JSON.stringify(r, null, 2))}</pre></details>`;
   bindActs($('inspBody'), containerAction, () => []);
   $('inspBody').querySelectorAll('[data-act]').forEach((b) => { b.dataset.id = inspId; });
+  const autoSw = $('inspBody').querySelector('[data-autostart]');
+  if (autoSw) autoSw.onchange = () => containerAction('autostart', autoSw.dataset.autostart);
 }
 
 // ----- 新增／建立容器 -----
@@ -620,7 +643,7 @@ function setLive(on) {
   $('chkAutoC').checked = on;
   try { localStorage.setItem('live', on ? '1' : '0'); } catch {}
   if (on) autoTimer = setInterval(() => {
-    if (document.hidden || $('modalRoot').classList.contains('show') || $('popMenu')) return;
+    if (document.hidden || serviceStarting || $('modalRoot').classList.contains('show') || $('popMenu')) return;
     if ($('tab-containers').classList.contains('active')) loadContainers();
   }, 5000);
 }
@@ -1136,6 +1159,59 @@ $('btnRefreshS').onclick = loadSystem;
 $('btnSysStart').onclick = () => runStream('啟動服務', 'container', ['system', 'start']);
 $('btnSysStop').onclick = () => confirmBox('停止服務', '確定停止所有 container 服務？執行中的容器也會一併停止。', '停止服務', async () => { runStream('停止服務', 'container', ['system', 'stop']); });
 
+// ================= 選項 =================
+// 登入時自動開啟 App 的狀態：來自 CAPI.loginGet()；切換開關後直接用 loginSet() 的結果更新，不重新查詢
+let loginState = null;
+const LOGIN_BLOCK_NOTE = {
+  dev: '開發模式不支援，請用打包後的 App 設定',
+  dmg: '請先把 App 搬進「應用程式」資料夾，再設定登入時自動開啟',
+  translocated: 'macOS 正在以暫存位置執行本 App，請先把 App 搬進「應用程式」資料夾後重新打開',
+};
+const LOGIN_MANUAL_NOTE = '此版本未簽名，macOS 不允許 App 自行加入登入項目。請在系統設定的「登入時打開」加入本 App；加入後本頁無法自動偵測，以系統設定顯示為準。';
+const OPEN_SYS_BTN = '<button class="btn small" id="optOpenSys"><i class="fa-solid fa-arrow-up-right-from-square"></i>開啟系統設定…</button>';
+const optRow = (title, desc, ctrl) => `<div class="opt-row"><div class="opt-main"><b>${esc(title)}</b><small>${esc(desc)}</small></div><div class="opt-ctl">${ctrl}</div></div>`;
+// 說明方塊：放在卡片內某一列下方或群組卡片下方；text 為空就整個不輸出
+const optNote = (text, btn = '', id = '') => (text ? `<div class="opt-note"${id ? ` id="${id}"` : ''}><span>${esc(text)}</span>${btn}</div>` : '');
+const optSwitch = (id, on, dis) => `<label class="switch"><input type="checkbox" id="${id}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}></label>`;
+function drawOptions() {
+  const lg = loginState, svcOn = autoServiceOn(), blocked = lg.blocked;
+  const rows = autoCtrGet().map((id) => containerCache.find((x) => cId(x) === id)).filter(Boolean); // 只列目前還存在的容器
+  const approval = !blocked && lg.status === 'requires-approval';
+  const manual = !blocked && !approval && !lg.enabled && lsGet('loginManual') === '1';
+  const appNote = blocked ? LOGIN_BLOCK_NOTE[blocked.reason] : approval ? '已在系統設定中關閉，請到系統設定開啟' : manual ? LOGIN_MANUAL_NOTE : '';
+  $('optPane').innerHTML = `<div class="opt-wrap">
+    <div class="fsect">一般</div>
+    <div class="panel opt-card">
+      ${optRow('登入時自動開啟 App', '登入 macOS 時自動打開本 App', optSwitch('optAutoApp', lg.enabled, blocked))}
+      ${optNote(appNote, approval || manual ? OPEN_SYS_BTN : '', 'optAppNote')}
+    </div>
+    <div class="fsect">啟動</div>
+    <div class="panel opt-card">
+      ${optRow('登入時自動啟動 Apple Container 服務', 'App 啟動時若服務沒在執行，自動執行 container system start；關閉 App 時不會停止服務', optSwitch('optAutoService', svcOn))}
+      ${optRow('登入時自動啟動的容器', 'App 啟動時依序啟動這些容器；在容器的「⋯」選單或詳情面板加入', chip(rows.length + ' 個'))}
+      ${rows.length ? rows.map((r) => { const k = stateKind(cState(r)); return `<div class="opt-ctr"><span class="sdot ${k === 'red' ? '' : k}"></span><span class="nm">${esc(cName(r))}</span><span class="faint opt-img" title="${esc(cImage(r))}">${esc(shortImage(cImage(r)))}</span>${statePill(cState(r))}${ib('autostart', cId(r), 'fa-xmark', '從名單移除')}</div>`; }).join('') : '<div class="opt-ctr faint">還沒有選擇容器。到「容器」分頁的「⋯」選單或詳情面板加入。</div>'}
+    </div>
+    ${!lg.enabled && (svcOn || rows.length) ? optNote('登入時自動執行需要先開啟「登入時自動開啟 App」。') : ''}
+  </div>`;
+  bindActs($('optPane'), containerAction, () => []);
+  $('optAutoApp').onchange = async (e) => {
+    const on = e.target.checked, r = await CAPI.loginSet(on);
+    if (on && !r.enabled) lsSet('loginManual', '1'); // 開不起來（未簽名）：改顯示手動設定的說明
+    loginState = { ...loginState, enabled: r.enabled, status: r.status };
+    drawOptions();
+  };
+  $('optAutoService').onchange = (e) => { lsSet('autoService', e.target.checked ? '1' : '0'); drawOptions(); };
+  const openSys = $('optOpenSys');
+  if (openSys) openSys.onclick = () => CAPI.openLoginSettings();
+}
+async function loadOptions() {
+  const el = $('optPane');
+  if (!el.innerHTML) el.innerHTML = skel(2);
+  const [lg] = await Promise.all([CAPI.loginGet(), refreshContainerCache()]);
+  loginState = lg;
+  drawOptions();
+}
+
 // ================= 側欄數量 =================
 function updateCounts() {
   const run = containerCache.filter(cRunning).length;
@@ -1235,7 +1311,8 @@ $('updBadge').onclick = showUpdateModal;
 // ================= 啟動檢查 =================
 async function boot() {
   const badge = $('envBadge'), txt = $('envText');
-  const env = await CAPI.checkEnv();
+  $('listContainers').innerHTML = skel(4);
+  let env = await CAPI.checkEnv();
   ENV = env;
   if (!env.installed) {
     badge.className = 'bad'; txt.textContent = '未安裝';
@@ -1244,6 +1321,7 @@ async function boot() {
   }
   $('installOverlay').classList.remove('show');
   setVerFoot(env.version);
+  if (!env.running) { env = await ensureService(env); ENV = env; }
   if (env.running) {
     badge.className = 'ok'; txt.textContent = '服務運作中';
   } else {
@@ -1256,10 +1334,53 @@ async function boot() {
     $('btnAutoInstall').innerHTML = '<i class="fa-solid fa-play"></i>啟動服務';
     $('installOverlay').classList.add('show');
   }
-  loadContainers();
+  await loadContainers();
+  await autostartContainers();
   loadImages(); loadVolumes(); loadNetworks(); loadMachines(); // 預先載入，切換分頁就有資料
   checkUpdate(false);
   setInterval(() => checkUpdate(false), 6 * 3600e3);
+}
+
+// 服務沒在執行時先等它自己起來（登入時 Homebrew 的 LaunchAgent 可能正在啟動服務）；
+// 開了「登入時自動啟動服務」才主動執行 container system start（一律帶 --disable-kernel-install，避免 CLI 等待 stdin）
+async function ensureService(env) {
+  const badge = $('envBadge'), txt = $('envText');
+  badge.className = 'wait'; txt.textContent = '服務啟動中…';
+  serviceStarting = true;
+  const auto = autoServiceOn();
+  let ok = await waitService(auto ? 10000 : env.openedAtLogin ? 45000 : 8000);
+  if (!ok && auto) {
+    const r = await CAPI.exec('container', ['system', 'start', '--disable-kernel-install', '--timeout', '60']);
+    ok = await waitService(r.code === 0 ? 65000 : 8000); // 指令失敗時只再等一下：apple/container#2489 —— 讀不到 stdin 會以 exit 1 結束，但服務其實已經起了
+    if (!ok) toast('無法自動啟動服務：' + (r.stderr || r.error || r.stdout || '未知錯誤').trim().split('\n')[0], 'err');
+  }
+  serviceStarting = false;
+  return ok ? { ...env, running: true } : env;
+}
+// 每次先查一次服務狀態，沒起就隔 2 秒再試；超過 ms 回 false
+async function waitService(ms) {
+  const end = Date.now() + ms;
+  for (;;) {
+    if ((await CAPI.serviceRunning()).running) return true;
+    if (Date.now() >= end) return false;
+    await sleep(2000);
+  }
+}
+// 依名單順序逐一啟動還沒在執行的容器（container start 一次只吃一個容器，且回傳時不等容器就緒）
+async function autostartContainers() {
+  const list = autoCtrGet();
+  if (!ENV.running || !list.length) return;
+  const todo = list.map((id) => containerCache.find((x) => cId(x) === id)).filter((r) => r && !cRunning(r));
+  if (!todo.length) return;
+  let ok = 0;
+  for (const r of todo) {
+    const id = cId(r), res = await CAPI.exec('container', ['start', id]);
+    if (res.code === 0) { ok++; continue; }
+    const line = (res.stderr || res.error || res.stdout || '未知錯誤').trim().split('\n')[0];
+    toast('自動啟動 ' + id + ' 失敗：' + line + (/default kernel not configured/.test(line) ? '（請到「系統」→「核心設定」安裝建議的核心）' : ''), 'err');
+  }
+  await loadContainers();
+  if (ok) toast(`已自動啟動 ${ok} 個容器`, 'ok');
 }
 $('btnRecheck').onclick = () => { location.reload(); };
 $('btnCopyCmd').onclick = () => copyText($('installCmd').textContent);

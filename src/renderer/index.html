@@ -29,6 +29,7 @@
       <div class="nav-label">設定</div>
       <button data-tab="registry" style="--c:#d6479a"><span class="ico"><i class="fa-solid fa-key"></i></span><span class="lbl">倉庫登入</span></button>
       <button data-tab="system" style="--c:#6c6c78"><span class="ico"><i class="fa-solid fa-gear"></i></span><span class="lbl">系統</span></button>
+      <button data-tab="options" style="--c:#0aa2c0"><span class="ico"><i class="fa-solid fa-sliders"></i></span><span class="lbl">選項</span></button>
     </nav>
     <button class="upd" id="updBadge" hidden><i class="fa-solid fa-circle-arrow-up"></i><span><b id="updTitle">有新版</b><small>點此查看更新內容</small></span></button>
     <div class="foot" id="verFoot"><span class="fname"><i class="fa-solid fa-cube"></i>Apple Container</span><span class="faint">檢查中…</span></div>
@@ -154,6 +155,13 @@
         </div>
       </header>
       <div class="content" id="sysPane"></div>
+    </section>
+
+    <section class="tab" id="tab-options">
+      <header class="page-head">
+        <div class="titles"><h2>選項</h2><p class="sub">登入時的行為與 App 設定</p></div>
+      </header>
+      <div class="content" id="optPane"></div>
     </section>
 
     <aside id="inspector" aria-label="容器詳情">

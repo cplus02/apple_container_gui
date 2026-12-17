@@ -113,6 +113,17 @@ ipcMain.handle('cli:kill', (_e, { id, signal }) => {
   return false;
 });
 
+// ---------- 服務就緒檢查 ----------
+// 不能只看 system status：apple/container#2614 —— 服務若從 SSH 之類的 session 啟動，GUI 這邊會誤判成未註冊，
+// 改以 system version 有沒有 apiserver 那一列為準
+async function serviceRunning() {
+  const st = await runOnce('container', ['system', 'status', '--format', 'json']);
+  if (st.code === 0 && /"status"\s*:\s*"running"/.test(st.stdout)) return true;
+  const ver = await runOnce('container', ['system', 'version', '--format', 'json'], { timeoutMs: 20000 });
+  return ver.code === 0 && /"appName"\s*:\s*"container-apiserver"/.test(ver.stdout);
+}
+ipcMain.handle('env:service', async () => ({ running: await serviceRunning() }));
+
 // ---------- 啟動環境檢查 ----------
 ipcMain.handle('env:check', async () => {
   const result = {
@@ -120,7 +131,6 @@ ipcMain.handle('env:check', async () => {
     path: null,
     version: null,
     running: false,
-    status: null,
     os: `${process.platform} ${process.arch}`,
     error: null,
   };
@@ -139,22 +149,36 @@ ipcMain.handle('env:check', async () => {
   const which = await runOnce('sh', ['-lc', 'command -v container']);
   result.path = (which.stdout || '').trim() || null;
   // 2. 服務有沒有在跑
-  const st = await runOnce('container', ['system', 'status', '--format', 'json']);
-  if (st.code === 0 && st.stdout.trim()) {
-    try {
-      const data = JSON.parse(st.stdout);
-      result.status = data;
-      const flat = JSON.stringify(data).toLowerCase();
-      result.running = /"status"\s*:\s*"running"/.test(st.stdout) || flat.includes('running');
-    } catch {
-      result.status = { raw: st.stdout };
-      result.running = /running/i.test(st.stdout);
-    }
-  } else {
-    result.status = { raw: st.stdout || st.stderr };
-    result.running = false;
-  }
+  result.running = await serviceRunning();
+  result.openedAtLogin = !!app.getLoginItemSettings().wasOpenedAtLogin;
   return result;
+});
+
+// ---------- 登入項目（登入時自動開啟 App）----------
+// macOS 13+ 走 SMAppService：未簽名的 App 註冊會靜默失敗（不 throw、沒有回傳值），所以設定後一律讀回 status 驗證
+function loginState() {
+  const s = app.getLoginItemSettings();
+  return { enabled: !!s.openAtLogin, status: s.status || '', openedAtLogin: !!s.wasOpenedAtLogin, packaged: app.isPackaged };
+}
+// 只在打包後、且從固定位置執行時才允許設定：開發模式會註冊到 Electron.app 本身，DMG 或 AppTranslocation 的路徑登入後就不存在了
+function loginBlock() {
+  if (!app.isPackaged) return { reason: 'dev' };
+  const p = process.execPath;
+  if (p.startsWith('/Volumes/')) return { reason: 'dmg' };
+  if (p.includes('/AppTranslocation/')) return { reason: 'translocated' };
+  return null;
+}
+ipcMain.handle('login:get', () => ({ ...loginState(), blocked: loginBlock() }));
+ipcMain.handle('login:set', (_e, on) => {
+  const blocked = loginBlock();
+  if (blocked) return { ok: false, reason: blocked.reason, ...loginState() };
+  app.setLoginItemSettings({ openAtLogin: !!on });
+  const st = loginState();
+  return { ok: on ? st.enabled : !st.enabled, ...st };
+});
+ipcMain.handle('sys:openLoginItems', async () => {
+  await shell.openExternal('x-apple.systempreferences:com.apple.LoginItems-Settings.extension');
+  return true;
 });
 
 // ---------- 檔案對話框 ----------

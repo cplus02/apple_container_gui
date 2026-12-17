@@ -111,6 +111,7 @@ html.vibrant #envBadge { background: rgba(127, 127, 127, 0.12); box-shadow: none
 #envBadge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex-shrink: 0; }
 #envBadge.ok .dot { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
 #envBadge.bad .dot { background: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+#envBadge.wait .dot { background: var(--amber); box-shadow: 0 0 0 3px var(--amber-soft); }
 /* 只用 opacity 做動畫（不會觸發整個視窗重繪）；曾用 box-shadow 呼吸光暈，會讓 GPU／渲染各吃約 10% CPU */
 @keyframes blink { 50% { opacity: 0.35; } }
 
@@ -504,6 +505,27 @@ html.vibrant #installOverlay { background: color-mix(in srgb, var(--bg) 88%, tra
 /* 建置頁 */
 .builder-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .build-card { max-width: 780px; }
+
+/* 選項分頁 */
+.opt-wrap { max-width: 720px; }
+.opt-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.opt-card > :last-child, .opt-row:has(+ .opt-note) { border-bottom: none; }
+.opt-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.opt-main b { font-size: 13px; font-weight: 600; }
+.opt-main small { font-size: 12px; line-height: 1.45; color: var(--dim); }
+.opt-ctl { display: flex; align-items: center; flex-shrink: 0; }
+.switch input:disabled { opacity: 0.45; pointer-events: none; }
+/* 說明方塊：用色同側欄 #updBadge；放在卡片內某一列下方，或整個群組卡片下方 */
+.opt-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 12px; padding: 9px 11px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 12px; line-height: 1.5; }
+.opt-note .btn { flex-shrink: 0; }
+.opt-card + .opt-note { margin: 12px 0 0; }
+/* 登入時自動啟動的容器名單列 */
+.opt-ctr { display: flex; align-items: center; gap: 10px; min-height: 42px; border-bottom: 1px solid var(--border); }
+.opt-ctr .nm, .opt-ctr .opt-img { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opt-ctr .opt-img { flex: 1; font-size: 12px; }
+.opt-ctr .state, .opt-ctr .ib { flex-shrink: 0; }
+/* 詳情面板「登入時啟動」列：開關貼齊文字列高，不受 baseline 對齊影響 */
+#inspBody .kv .switch { vertical-align: top; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media (max-width: 1180px) { .cuse { display: none; } .cols-c { grid-template-columns: 14px minmax(160px, 1.5fr) minmax(130px, 1.2fr) 124px; } }

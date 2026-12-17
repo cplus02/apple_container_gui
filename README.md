@@ -37,6 +37,7 @@
 | 建置 | build（完整參數）/ builder start / status / stop / delete |
 | 叢集 | cluster create / delete / list / write-config（實驗功能） |
 | 系統 | system status / df / logs / start / stop / property / dns / kernel / version |
+| 選項 | 登入時自動開啟 App、登入時自動啟動服務與指定的容器（system start / start） |
 
 長指令（日誌追蹤、進入容器、建置、下載映像等）會開下方終端即時顯示輸出，可互動輸入。
 
@@ -47,13 +48,16 @@
 - 操作依狀態顯示（停止中才出現「啟動」）；次要操作收進「⋯」選單，表單分組、進階選項可收合
 - 快捷鍵：⌘1–9 切換分頁、⌘F 搜尋、⌘R 重新整理、Esc 關閉面板／彈窗
 - 終端抽屜可拖曳調整高度
+- 「選項」分頁：登入時自動開啟 App、登入時自動啟動 Apple Container 服務、登入時自動啟動的容器（在容器的「⋯」選單或詳情面板加入名單，App 啟動時依序啟動）
 
 ## 啟動檢查
 
 App 啟動時會檢查：
 
 1. 有沒有裝 `container` 指令 → 沒裝會跳全版提示，可一鍵 `brew install container`、複製指令、開官方文件、重新檢查
-2. 服務有沒有在跑 → 沒跑會提示一鍵 `container system start`
+2. 服務有沒有在跑 → 沒跑會先等一下（登入時 Homebrew 的服務可能正在啟動），還是沒跑才提示一鍵 `container system start`；在「選項」開啟「登入時自動啟動服務」就會自動執行
+
+「登入時自動開啟 App」需要 macOS 允許 App 加入登入項目。目前的版本**沒有簽名**，macOS 不會讓 App 自行加入，開關會引導到系統設定的「登入時打開」手動加入；另外兩個自動啟動只在 App 啟動時生效。
 
 ## 需求
 
