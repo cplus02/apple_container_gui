@@ -24,6 +24,10 @@
 |---|---|
 | ![映像](docs/screenshots/images-light.png) | ![新增執行](docs/screenshots/run-form-light.png) |
 
+| 選項（淺色） |
+|---|
+| ![選項分頁：登入時自動開啟 App、語言、登入時自動啟動 Apple Container 服務與容器](docs/screenshots/options-light.png) |
+
 ## 功能（對應 9 大類指令）
 
 | 分頁 | 涵蓋指令 |
