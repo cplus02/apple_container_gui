@@ -1097,8 +1097,8 @@ function propsHtml(props, raw) {
     <details class="rawfold"><summary>${$t('查看原始設定內容')}</summary><pre class="json">${esc(raw)}</pre></details>`;
 }
 async function loadSystem() {
-  const el = $('sysPane');
-  if (!el.innerHTML) el.innerHTML = skel(3);
+  const el = $('sysPane'), head = $('sysHead');
+  if (!head.innerHTML) head.innerHTML = skel(3);
   const [st, df, prop] = await Promise.all([
     CAPI.execJson('container', ['system', 'status', '--format', 'json']),
     CAPI.execJson('container', ['system', 'df', '--format', 'json']),
@@ -1114,7 +1114,7 @@ async function loadSystem() {
     return `<div class="row"><span class="n">${$t(n)}</span><div class="bar stack" title="${esc($t('可回收 {{size}}', { size: fmtSize(rec) }))}"><i style="width:${((used - rec) / maxB) * 100}%;background:${c}"></i><i style="width:${(rec / maxB) * 100}%;background:${c};opacity:.35"></i></div><span class="r">${fmtSize(used)} · ${$t('{{active}}/{{total}} 使用中', { active: esc(d.active), total: esc(d.total) })}${rec ? ` · ${$t('可回收 {{size}}', { size: esc(fmtSize(rec)) })}` : ''}</span></div>`;
   }).join('');
   const props = parseToml(prop.code === 0 ? prop.stdout : '');
-  el.innerHTML = `<div class="stats">
+  head.innerHTML = `<div class="stats">
       <div class="stat" style="--c:${stateKind(stat) === 'green' ? 'var(--green)' : 'var(--red)'}"><div class="k"><i class="fa-solid fa-power-off"></i>${$t('背景服務')}</div><div class="v" style="font-size:18px">${esc($t(STATE_ZH[stat] || stat))}</div><div class="s">${esc((S.server || {}).appName || '')} ${esc((S.server || {}).version || '')}</div></div>
       <div class="stat" style="--c:var(--accent)"><div class="k"><i class="fa-solid fa-terminal"></i>${$t('CLI 版本')}</div><div class="v" style="font-size:18px">${esc(cli.version || '-')}</div><div class="s">${esc(cli.build || '')}</div></div>
       <div class="stat" style="--c:#8e55f0"><div class="k"><i class="fa-solid fa-laptop"></i>${$t('主機')}</div><div class="v" style="font-size:18px">${esc(host.architecture || '-')} · ${$t('{{count}} 核', { count: host.cpus || '-' })}</div><div class="s">${esc(host.operatingSystem || '')}</div></div>
@@ -1127,8 +1127,8 @@ async function loadSystem() {
       <button class="btn small" id="sysKernel"><i class="fa-solid fa-microchip"></i>${$t('核心設定')}</button>
       <button class="btn small" id="sysVer"><i class="fa-solid fa-circle-info"></i>${$t('版本資訊')}</button>
       <button class="btn small" id="sysUpd"><i class="fa-solid fa-circle-arrow-up"></i>${$t('檢查更新')}</button>
-    </div>
-    ${store ? `<div class="sect">${$t('儲存用量')}</div><div class="panel"><div class="store">${store}</div><div class="faint" style="font-size:11.5px;padding:2px 0 12px">${$t('淺色部分是可以清除回收的空間')}</div></div>` : ''}
+    </div>`;
+  el.innerHTML = `${store ? `<div class="sect">${$t('儲存用量')}</div><div class="panel"><div class="store">${store}</div><div class="faint" style="font-size:11.5px;padding:2px 0 12px">${$t('淺色部分是可以清除回收的空間')}</div></div>` : ''}
     ${props.length ? propsHtml(props, prop.stdout) : ''}`;
   $('sysLogs').onclick = () => runStream($t('系統日誌'), 'container', ['system', 'logs', '--last', '10m']);
   $('sysDns').onclick = async () => {

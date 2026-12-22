@@ -246,6 +246,9 @@ html:not(.vibrant) .seg { background: var(--surface3); }
 
 /* ========== 概覽數字卡 ========== */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
+/* 統計卡放在 .content（捲動區）外、與 page-head／toolbar 同層，捲列表時不會跟著捲走（容器頁統計卡、系統頁統計卡＋快速操作） */
+#summaryContainers, #sysHead { flex-shrink: 0; padding: 4px 28px 0; }
+#summaryContainers:empty, #sysHead:empty { display: none; }
 .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; box-shadow: var(--shadow-s); }
 .stat .k { display: flex; align-items: center; gap: 7px; color: var(--dim); font-size: 12px; }
 .stat .k i { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 10.5px; color: #fff; background: var(--c, var(--accent)); }
@@ -263,9 +266,13 @@ html:not(.vibrant) .seg { background: var(--surface3); }
 .bar.stack > i { border-radius: 0; }
 
 /* ========== 清單（卡片式） ========== */
-.card-list { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-s); overflow: hidden; }
+.card-list { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-s); }
+/* card-list 不可再加 overflow:hidden 裁圓角：它會自己變捲動容器，sticky 表頭會吸不住（改由表頭／末列圓角負責） */
+/* 表頭 sticky top:-4px：抵消 .content 的 padding-top:4px，吸頂時與捲動區上緣切齊，才不會透出下方捲動中的列 */
+.card-list > .lhead:first-child { border-radius: 12px 12px 0 0; }
+.card-list > .crow:last-child { border-radius: 0 0 12px 12px; }
 .lhead, .crow { display: grid; align-items: center; column-gap: 14px; padding: 0 16px; }
-.lhead { height: 32px; font-size: 11px; font-weight: 600; color: var(--faint); letter-spacing: 0.03em; border-bottom: 1px solid var(--border); background: var(--surface); }
+.lhead { height: 32px; font-size: 11px; font-weight: 600; color: var(--faint); letter-spacing: 0.03em; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: -4px; z-index: 2; }
 .crow { min-height: 62px; padding-top: 9px; padding-bottom: 9px; border-bottom: 1px solid var(--border); transition: background 0.1s; position: relative; }
 .crow:last-child { border-bottom: none; }
 .crow:hover { background: var(--nav-hover); }
@@ -290,7 +297,11 @@ html:not(.vibrant) .seg { background: var(--surface3); }
 
 /* 一般表格（映像、儲存空間、網路…） */
 table.grid { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-table.grid th { text-align: left; height: 32px; padding: 0 12px; font-size: 11px; font-weight: 600; color: var(--faint); letter-spacing: 0.03em; border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.grid th { text-align: left; height: 32px; padding: 0 12px; font-size: 11px; font-weight: 600; color: var(--faint); letter-spacing: 0.03em; border-bottom: 1px solid var(--border); white-space: nowrap; position: sticky; top: -4px; z-index: 2; background: var(--surface); }
+table.grid th:first-child { border-radius: 12px 0 0 0; }
+table.grid th:last-child { border-radius: 0 12px 0 0; }
+table.grid tbody tr:last-child td:first-child { border-radius: 0 0 0 12px; }
+table.grid tbody tr:last-child td:last-child { border-radius: 0 0 12px 0; }
 table.grid td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 table.grid th:first-child, table.grid td:first-child { padding-left: 16px; }
 table.grid th:last-child, table.grid td:last-child { padding-right: 16px; }
@@ -312,6 +323,8 @@ table.grid tr:hover .rowbtns .ib { opacity: 1; }
 .empty p { margin: 0 0 8px; max-width: 360px; line-height: 1.6; }
 .skel { display: grid; gap: 1px; }
 .skel i { display: block; height: 62px; background: linear-gradient(90deg, transparent, var(--nav-hover), transparent) var(--surface); background-size: 200% 100%; animation: shimmer 1.3s infinite; }
+.skel i:first-child { border-radius: 11px 11px 0 0; }
+.skel i:last-child { border-radius: 0 0 11px 11px; }
 @keyframes shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 
 /* 區塊標題／鍵值 */
